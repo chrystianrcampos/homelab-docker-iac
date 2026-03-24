@@ -2,8 +2,6 @@
 
 Infrastructure as Code for a self-hosted homelab using **OpenTofu** and the **Docker provider** over SSH. Manages Docker containers running on a remote host without exposing the Docker daemon to the network.
 
----
-
 ## Architecture
 
 ```text
@@ -11,13 +9,13 @@ Infrastructure as Code for a self-hosted homelab using **OpenTofu** and the **Do
   ┌──────────────┐                    ┌─────────────────────────────────┐
   │  OpenTofu    │ ─────────────────► │          Docker Host            │
   │  (local)     │   kreuzwerker/     │                                 │
-  └──────────────┘   docker provider  │  ┌──────────┐  ┌────────────┐  │
-                                      │  │ AdGuard  │  │ WireGuard  │  │
-                                      │  │  Home    │  │  (wg-easy) │  │
-                                      │  └──────────┘  └────────────┘  │
-                                      │  ┌──────────┐  ┌────────────┐  │
-                                      │  │  Samba   │  │ MotionEye  │  │
-                                      │  └──────────┘  └────────────┘  │
+  └──────────────┘   docker provider  │  ┌──────────┐  ┌────────────┐   │
+                                      │  │ AdGuard  │  │ WireGuard  │   │
+                                      │  │  Home    │  │  (wg-easy) │   │
+                                      │  └──────────┘  └────────────┘   │
+                                      │  ┌──────────┐  ┌────────────┐   │
+                                      │  │  Samba   │  │ MotionEye  │   │
+                                      │  └──────────┘  └────────────┘   │
                                       └─────────────────────────────────┘
 ```
 
@@ -31,8 +29,6 @@ Infrastructure as Code for a self-hosted homelab using **OpenTofu** and the **Do
 | **MotionEye** | `dontobi/motioneye.rpi` | `8765` | Camera recording & monitoring |
 
 > WireGuard clients use AdGuard as DNS (`ssh_host:53`), routing queries through the VPN tunnel.
-
----
 
 ## Project Structure
 
@@ -59,8 +55,6 @@ Infrastructure as Code for a self-hosted homelab using **OpenTofu** and the **Do
         └── variables.tf
 ```
 
----
-
 ## Prerequisites
 
 - [OpenTofu](https://opentofu.org/docs/intro/install/) >= 1.6
@@ -74,8 +68,6 @@ Host homelab
   Port 22
   IdentityFile ~/.ssh/id_ed25519
 ```
-
----
 
 ## Setup
 
@@ -120,8 +112,6 @@ tofu plan
 tofu apply
 ```
 
----
-
 ## Remote State
 
 State is stored in a **Cloudflare R2** bucket using the S3-compatible backend. This keeps the state file off local disk and enables collaboration.
@@ -143,38 +133,6 @@ access_key = "<R2_ACCESS_KEY_ID>"
 secret_key = "<R2_SECRET_ACCESS_KEY>"
 ```
 
-### Migrating existing local state to R2
-
-```bash
-tofu init -backend-config=backend.hcl -migrate-state
-```
-
-OpenTofu will detect the existing local state and prompt to copy it to R2 automatically.
-
----
-
-## State migration (flat → modules)
-
-If containers were previously managed without modules, move the state before applying to avoid recreation:
-
-```bash
-tofu state mv docker_image.adguard     module.adguard.docker_image.adguard
-tofu state mv docker_container.adguard module.adguard.docker_container.adguard
-
-tofu state mv docker_image.wireguard     module.wireguard.docker_image.wireguard
-tofu state mv docker_container.wireguard module.wireguard.docker_container.wireguard
-
-tofu state mv docker_image.samba     module.samba.docker_image.samba
-tofu state mv docker_container.samba module.samba.docker_container.samba
-
-tofu state mv docker_image.motioneye     module.motioneye.docker_image.motioneye
-tofu state mv docker_container.motioneye module.motioneye.docker_container.motioneye
-```
-
-Then run `tofu init -backend-config=backend.hcl` followed by `tofu plan` to confirm no destructive changes.
-
----
-
 ## Variables
 
 | Variable | Description | Default | Sensitive |
@@ -184,21 +142,19 @@ Then run `tofu init -backend-config=backend.hcl` followed by `tofu plan` to conf
 | `ssh_port` | SSH port | `22` | |
 | `wg_host` | Public hostname for WireGuard | — | |
 | `wg_password_hash` | Bcrypt hash for wg-easy UI password | — | ✓ |
-| `wg_data_path` | Host path for WireGuard config | `/mnt/wd2tb/private/wireguard` | |
+| `wg_data_path` | Host path for WireGuard config | `/mnt/wireguard` | |
 | `samba_admin_password` | Samba admin user password | — | ✓ |
-| `samba_data_path` | Host base path for Samba shares | `/mnt/wd2tb` | |
-| `motioneye_config_path` | Host path for MotionEye configs | `/mnt/wd2tb/private/cameras/configs` | |
-| `motioneye_recordings_path` | Host path for camera recordings | `/mnt/wd2tb/private/cameras/recordings` | |
-| `adguard_work_path` | Host path for AdGuard work dir | `/mnt/wd2tb/private/adguard/work` | |
-| `adguard_conf_path` | Host path for AdGuard config dir | `/mnt/wd2tb/private/adguard/conf` | |
+| `samba_data_path` | Host base path for Samba shares | `/mnt` | |
+| `motioneye_config_path` | Host path for MotionEye configs | `/mnt/cameras/configs` | |
+| `motioneye_recordings_path` | Host path for camera recordings | `/mnt/cameras/recordings` | |
+| `adguard_work_path` | Host path for AdGuard work dir | `/mnt/adguard/work` | |
+| `adguard_conf_path` | Host path for AdGuard config dir | `/mnt/adguard/conf` | |
 
 To generate a `wg_password_hash`:
 
 ```bash
 docker run --rm -it ghcr.io/wg-easy/wg-easy wgpw 'your-password'
 ```
-
----
 
 ## Security
 
