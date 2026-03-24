@@ -1,0 +1,16 @@
+ssh_host         = "x.x.x.x"
+ssh_user         = "ubuntu"
+ssh_port         = 22
+
+wg_host          = "vpn.example.com"
+wg_password_hash = "$2a$10$..."
+wg_data_path     = "/mnt/wireguard"
+
+samba_admin_password = "changeme"
+samba_data_path      = "/mnt/samba"
+
+motioneye_config_path     = "/mnt/cameras/config"
+motioneye_recordings_path = "/mnt/cameras/recordings"
+
+adguard_work_path = "/mnt/adguard/work"
+adguard_conf_path = "/mnt/adguard/conf"
